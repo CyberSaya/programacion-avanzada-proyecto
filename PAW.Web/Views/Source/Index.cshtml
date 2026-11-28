@@ -1,0 +1,85 @@
+﻿@model SourceViewModel
+@{
+    ViewData["Title"] = "Fuentes";
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Fuentes</h2>
+        <a asp-action="Index" class="btn btn-outline-primary btn-sm">Actualizar</a>
+    </div>
+
+    @foreach (var error in Model.Errors)
+    {
+        <div class="alert alert-warning" role="alert">@error</div>
+    }
+
+    @if (!Model.Sources.Any() && !Model.Errors.Any())
+    {
+        <p class="text-muted">No hay fuentes disponibles.</p>
+    }
+
+    @foreach (var source in Model.Sources)
+    {
+        <section class="mb-5">
+
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <h4 class="mb-0">@source.Name</h4>
+                @if (!string.IsNullOrEmpty(source.Category))
+                {
+                    <span class="badge bg-secondary">@source.Category</span>
+                }
+                <span class="text-muted small">@(source.Items.Count) items</span>
+            </div>
+
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+
+                @foreach (var item in source.Items)
+                {
+                    <div class="col">
+                        <div class="card h-100 shadow-sm">
+
+                            @if (!string.IsNullOrEmpty(item.Thumbnail))
+                            {
+                                <img src="@item.Thumbnail"
+                                     class="card-img-top"
+                                     alt=""
+                                     loading="lazy"
+                                     referrerpolicy="no-referrer" />
+                            }
+
+                            <div class="card-body">
+                                <h6 class="card-title">@item.Title</h6>
+
+                                @if (!string.IsNullOrEmpty(item.Description))
+                                {
+                                    <p class="card-text small text-muted">@item.Description</p>
+                                }
+                            </div>
+
+                            <div class="card-footer d-flex justify-content-between align-items-center">
+                                <small class="text-muted">
+                                    @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                </small>
+
+                                @if (!string.IsNullOrEmpty(item.Url))
+                                {
+                                    <a href="@item.Url"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Ver original
+                                    </a>
+                                }
+                            </div>
+
+                        </div>
+                    </div>
+                }
+
+            </div>
+        </section>
+    }
+
+</div>
