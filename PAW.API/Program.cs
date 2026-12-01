@@ -1,5 +1,7 @@
 using PAW.DataAccess.MSSQL;
 using PAW.DataAccess.Repositories;
+using APW.Architecture;
+using PAW.Architecture.Readers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +13,9 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<IRestProvider, RestProvider>();
+builder.Services.AddScoped<ISourceReader, OpenMeteoReader>();
+builder.Services.AddScoped<ISourceReader, RssNewsReader>();
 builder.Services.AddDbContext<ProductDbContext>();
 
 var app = builder.Build();
