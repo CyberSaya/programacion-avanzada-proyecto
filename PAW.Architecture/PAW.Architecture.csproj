@@ -7,6 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- IHttpClientFactory / DI para el RestProvider (viene con el framework de ASP.NET Core, sin NuGet) -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\PAW.Models\PAW.Models.csproj" />
   </ItemGroup>
 

@@ -1,0 +1,130 @@
+@model FavoritesViewModel
+@{
+    ViewData["Title"] = "Favoritos";
+    var f = Model.Filter;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var exportRoute = new Dictionary<string, string?>
+    {
+        ["q"] = f.Q, ["category"] = f.Category, ["mediaType"] = f.MediaType, ["sourceId"] = f.SourceId,
+        ["mood"] = f.Mood, ["from"] = f.From?.ToString("yyyy-MM-dd"), ["to"] = f.To?.ToString("yyyy-MM-dd"), ["sort"] = f.Sort
+    };
+}
+
+<div class="page-header">
+    <div>
+        <h1>Mis favoritos</h1>
+        <p class="text-muted mb-0">Guardados en SQL Server. Se pueden filtrar, descargar en el formato común v1.0 o en CSV.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" asp-action="Export" asp-all-route-data="exportRoute">⬇ Descargar JSON</a>
+        <a class="btn btn-outline-primary" asp-action="ExportCsv" asp-all-route-data="exportRoute">⬇ CSV</a>
+        <a class="btn btn-outline-secondary" asp-action="Import">⬆ Importar JSON</a>
+    </div>
+</div>
+
+@if (Model.Error is not null)
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+
+@* Estadísticas: vienen del procedimiento almacenado dbo.sp_GetFavoriteStats *@
+@if (Model.Stats.Any())
+{
+    <section class="stats-strip" aria-label="Resumen de favoritos">
+        <div class="stat-total"><strong>@Model.TotalSaved</strong> guardados</div>
+        @foreach (var group in Model.Stats.GroupBy(s => s.Category).OrderByDescending(g => g.Sum(s => s.Total)))
+        {
+            <a class="stat-chip" asp-action="Index" asp-route-category="@group.Key">
+                <strong>@group.Sum(s => s.Total)</strong> @group.Key
+                <small>@string.Join(" ", group.Select(s => MediaHelper.Icon(s.MediaType)))</small>
+            </a>
+        }
+    </section>
+}
+
+<form method="get" asp-action="Index" class="filter-bar filter-bar-static">
+    <div class="filter-row">
+        <input name="q" value="@f.Q" type="search" class="form-control" placeholder="Buscar en título, descripción o fuente…" />
+        <select name="category" class="form-select" aria-label="Categoría">
+            <option value="">Todas las categorías</option>
+            @foreach (var c in ExportCategories.All)
+            {
+                <option value="@c" selected="@(f.Category == c)">@c</option>
+            }
+        </select>
+        <select name="mediaType" class="form-select" aria-label="Tipo de medio">
+            <option value="">Todos los tipos</option>
+            @foreach (var t in MediaTypes.All)
+            {
+                <option value="@t" selected="@(f.MediaType == t)">@MediaHelper.Icon(t) @MediaHelper.MediaTypeLabel(t)</option>
+            }
+        </select>
+        <select name="sourceId" class="form-select" aria-label="Fuente">
+            <option value="">Todas las fuentes</option>
+            @foreach (var s in Model.Sources)
+            {
+                <option value="@s.Id" selected="@(f.SourceId == s.Id)">@s.Name</option>
+            }
+            @* Fuentes que solo existen en archivos importados de otros grupos *@
+            @foreach (var other in Model.Favorites.Select(x => (x.SourceId, x.SourceName)).Distinct()
+                         .Where(x => Model.Sources.All(s => s.Id != x.SourceId)))
+            {
+                <option value="@other.SourceId" selected="@(f.SourceId == other.SourceId)">@other.SourceName (importada)</option>
+            }
+        </select>
+        <select name="mood" class="form-select" aria-label="Mood">
+            <option value="">Cualquier mood</option>
+            @foreach (var m in MoodCatalog.All)
+            {
+                <option value="@m.Id" selected="@(f.Mood == m.Id)">@m.Emoji @m.Name</option>
+            }
+        </select>
+        <label class="filter-date">Desde <input name="from" type="date" class="form-control" value="@f.From?.ToString("yyyy-MM-dd")" /></label>
+        <label class="filter-date">Hasta <input name="to" type="date" class="form-control" value="@f.To?.ToString("yyyy-MM-dd")" /></label>
+        <select name="sort" class="form-select" aria-label="Ordenar">
+            <option value="" selected="@string.IsNullOrEmpty(f.Sort)">Guardados recientes</option>
+            <option value="saved_asc" selected="@(f.Sort == "saved_asc")">Guardados antiguos</option>
+            <option value="created_desc" selected="@(f.Sort == "created_desc")">Contenido más reciente</option>
+            <option value="created_asc" selected="@(f.Sort == "created_asc")">Contenido más antiguo</option>
+            <option value="title" selected="@(f.Sort == "title")">Título A-Z</option>
+            <option value="source" selected="@(f.Sort == "source")">Fuente</option>
+        </select>
+    </div>
+    <div class="filter-row filter-row-secondary">
+        <span class="text-muted small">@Model.Favorites.Count resultado(s)@(f.HasAny ? " con filtros" : "")</span>
+        <button type="submit" class="btn btn-sm btn-primary">Aplicar</button>
+        @if (f.HasAny || !string.IsNullOrEmpty(f.Sort))
+        {
+            <a asp-action="Index" class="btn btn-sm btn-link">Limpiar filtros</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Favorites.Any() && Model.Error is null)
+{
+    <div class="empty-state">
+        <div class="empty-emoji" aria-hidden="true">⭐</div>
+        @if (f.HasAny)
+        {
+            <p>No hay favoritos con esos filtros.</p>
+        }
+        else
+        {
+            <p>Todavía no tienes favoritos. Toca el ♡ en cualquier tarjeta del dashboard o guarda un mix del Modo Mood.</p>
+            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">Ir al dashboard</a>
+        }
+    </div>
+}
+else
+{
+    <div class="media-grid">
+        @foreach (var fav in Model.Favorites)
+        {
+            <partial name="_MediaCard" model="new MediaCardViewModel
+            {
+                Item = fav.Item, SourceId = fav.SourceId, SourceName = fav.SourceName, FavoriteId = fav.Id,
+                Mood = fav.Mood, Origin = fav.Origin, SavedAt = fav.SavedAt, CanRemove = true, ReturnUrl = returnUrl
+            }" />
+        }
+    </div>
+}

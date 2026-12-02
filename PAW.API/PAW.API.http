@@ -1,6 +1,53 @@
-@PAW.API_HostAddress = http://localhost:5146
+# Pruebas rápidas de PAW.API desde Visual Studio (clic en "Send request" sobre cada bloque).
+@host = https://localhost:7038
+@apiKey = paw-dev-key-2026-cambiar-en-produccion
+# El userId es el Id de AspNetUsers (se ve en SSMS: SELECT Id, Email FROM AspNetUsers)
+@userId = PEGAR-AQUI-EL-ID-DEL-USUARIO
 
-GET {{PAW.API_HostAddress}}/weatherforecast/
-Accept: application/json
+### Las 10 fuentes
+GET {{host}}/api/sources
 
-###
+### Una fuente en el formato común v1.0
+GET {{host}}/api/content/giphy?q=cat&limit=5
+
+### Modo Mood
+GET {{host}}/api/mood/curioso
+
+### Valores permitidos del formato
+GET {{host}}/api/format
+
+### Favoritos (requiere la llave interna)
+GET {{host}}/api/favorites/{{userId}}?category=gifs&sort=created_desc
+X-Api-Key: {{apiKey}}
+
+### Sin la llave → 401
+GET {{host}}/api/favorites/{{userId}}
+
+### Download JSON v1.0
+GET {{host}}/api/favorites/{{userId}}/export
+X-Api-Key: {{apiKey}}
+
+### Upload de un archivo v1.0
+POST {{host}}/api/favorites/{{userId}}/import
+X-Api-Key: {{apiKey}}
+Content-Type: application/json
+
+{
+  "version": "1.0",
+  "exportedAt": "2026-10-14T22:00:00Z",
+  "exportedBy": "Grupo de prueba",
+  "sources": [
+    {
+      "id": "giphy", "name": "GIPHY", "category": "gifs",
+      "items": [
+        { "id": "giphy-abc123", "title": "Gato bailando", "mediaType": "gif",
+          "createdAt": "2026-10-12T15:20:00Z", "thumbnail": "https://media.giphy.com/media/abc123/200w.gif",
+          "data": { "rating": "g" } }
+      ]
+    }
+  ]
+}
+
+### Estadísticas (procedimiento almacenado)
+GET {{host}}/api/favorites/{{userId}}/stats
+X-Api-Key: {{apiKey}}

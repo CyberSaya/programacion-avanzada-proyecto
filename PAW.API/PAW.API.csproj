@@ -4,6 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Las API keys van en User Secrets (fuera del repo): dotnet user-secrets set "ApiKeys:Giphy" "..." -->
+    <UserSecretsId>paw-media-hub-api-7c1e</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -11,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\PAW.Architecture\PAW.Architecture.csproj" />
     <ProjectReference Include="..\PAW.DataAccess\PAW.DataAccess.csproj" />
     <ProjectReference Include="..\PAW.Models\PAW.Models.csproj" />
   </ItemGroup>

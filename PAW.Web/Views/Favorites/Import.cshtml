@@ -1,0 +1,109 @@
+@model ImportViewModel
+@{
+    ViewData["Title"] = "Importar JSON";
+    var validation = Model.Validation;
+    var export = validation?.Export;
+}
+
+<div class="page-header">
+    <div>
+        <h1>Importar un archivo JSON</h1>
+        <p class="text-muted mb-0">
+            Sube un archivo exportado por este dashboard o por cualquier otro grupo. Se valida contra el formato común v1.0
+            (<a href="~/schema/dashboard-export.schema.json" target="_blank">schema.json</a>) antes de guardar nada.
+        </p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <form asp-action="Import" method="post" enctype="multipart/form-data" class="card card-body shadow-sm">
+            <label for="file" class="form-label fw-semibold">Archivo .json (máx. 5 MB)</label>
+            <input id="file" name="file" type="file" accept=".json,application/json" class="form-control mb-3" required />
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" name="mode" value="preview" class="btn btn-primary">Validar y ver</button>
+                <button type="submit" name="mode" value="save" class="btn btn-outline-primary">Importar directo a favoritos</button>
+            </div>
+            <ul class="small text-muted mt-3 mb-0">
+                <li>Si un item ya existe (mismo id de fuente e item), se reemplaza en vez de duplicarse.</li>
+                <li>Los campos desconocidos se ignoran sin dar error.</li>
+                <li>Si el archivo no es válido, se muestran los errores y no se guarda nada.</li>
+            </ul>
+        </form>
+    </div>
+
+    <div class="col-lg-7">
+        @if (Model.Error is not null)
+        {
+            <div class="alert alert-danger">@Model.Error</div>
+        }
+
+        @if (validation is not null && !validation.IsValid)
+        {
+            <div class="alert alert-danger">
+                <h2 class="h5">El archivo no cumple el formato v1.0</h2>
+                <p class="mb-2">@(Model.FileName ?? "El archivo") tiene @validation.Errors.Count error(es):</p>
+                <ul class="mb-0 validation-list">
+                    @foreach (var error in validation.Errors)
+                    {
+                        <li><code>@error</code></li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (export is not null)
+        {
+            <div class="alert alert-success">
+                <h2 class="h5 mb-2">✅ Archivo válido</h2>
+                <dl class="row mb-0 small">
+                    <dt class="col-sm-4">Versión</dt><dd class="col-sm-8">@export.Version</dd>
+                    <dt class="col-sm-4">Exportado por</dt><dd class="col-sm-8">@(export.ExportedBy ?? "—")</dd>
+                    <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@(export.ExportedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</dd>
+                    <dt class="col-sm-4">Contenido</dt><dd class="col-sm-8">@export.Sources.Count fuente(s), @export.TotalItems item(s)</dd>
+                </dl>
+            </div>
+
+            @if (validation!.Warnings.Any())
+            {
+                <div class="alert alert-warning small">
+                    <ul class="mb-0">
+                        @foreach (var warning in validation.Warnings)
+                        {
+                            <li>@warning</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form asp-action="Import" method="post" class="mb-3">
+                <input type="hidden" name="token" value="@Model.Token" />
+                <button type="submit" name="mode" value="save" class="btn btn-success">⭐ Guardar todo en mis favoritos</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (export is not null)
+{
+    @foreach (var source in export.Sources)
+    {
+        <section class="source-container">
+            <header class="source-header">
+                <div class="source-heading">
+                    <span class="source-icon" aria-hidden="true">📦</span>
+                    <div>
+                        <h2 class="source-title">@source.Name</h2>
+                        <p class="source-desc">@source.Id · @(source.Category ?? "sin categoría") · @source.Items.Count item(s)</p>
+                    </div>
+                </div>
+            </header>
+            <div class="media-grid">
+                @foreach (var item in source.Items)
+                {
+                    <partial name="_MediaCard" model="new MediaCardViewModel { Item = item, SourceId = source.Id, SourceName = source.Name }" />
+                }
+            </div>
+        </section>
+    }
+}

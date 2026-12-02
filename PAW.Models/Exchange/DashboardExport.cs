@@ -1,11 +1,14 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace PAW.Models.Exchange;
 
-// Formato común de intercambio del Dashboard PAW, versión 1.0.
-
-
+// Formato común de intercambio del Dashboard PAW, versión 1.0 (Anexo B del documento acordado).
+// Serializar/deserializar con DashboardExport.JsonOptions.
+// Cambios respecto al anexo (no alteran el formato que se escribe):
+//  - UtcDateTimeConverter: TODAS las fechas salen en ISO 8601 UTC con Z (regla 2), aunque vengan
+//    de SQL Server con DateTimeKind.Unspecified.
+//  - Lectura tolerante: se aceptan comas finales y comentarios en archivos de otros grupos.
 public class DashboardExport
 {
     public const string CurrentVersion = "1.0";
@@ -22,18 +25,32 @@ public class DashboardExport
     [JsonPropertyName("sources")]
     public List<ExportSource> Sources { get; set; } = new();
 
-    public static readonly JsonSerializerOptions JsonOptions = new()
+    public static readonly JsonSerializerOptions JsonOptions = CreateOptions();
+
+    private static JsonSerializerOptions CreateOptions()
     {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
+        var options = new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            PropertyNameCaseInsensitive = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            // Al LEER se toleran comas finales y comentarios (no cambian los datos); al escribir nunca se generan.
+            AllowTrailingCommas = true,
+            ReadCommentHandling = JsonCommentHandling.Skip
+        };
+        options.Converters.Add(new UtcDateTimeConverter());
+        return options;
+    }
 
     public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
 
     public static DashboardExport? FromJson(string json) =>
         JsonSerializer.Deserialize<DashboardExport>(json, JsonOptions);
+
+    /// <summary>Total de items en todas las fuentes.</summary>
+    [JsonIgnore]
+    public int TotalItems => Sources.Sum(s => s.Items.Count);
 }
 
 public class ExportSource
@@ -106,4 +123,6 @@ public static class ExportCategories
         "noticias", "memes", "gifs", "imagenes", "videos", "musica", "libros",
         "clima", "deportes", "tecnologia", "entretenimiento", "finanzas", "ciencia", "otros"
     };
+
+    public const string Default = "otros";
 }

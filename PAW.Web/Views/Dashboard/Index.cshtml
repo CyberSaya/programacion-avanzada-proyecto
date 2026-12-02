@@ -1,0 +1,172 @@
+@model DashboardViewModel
+@inject SignInManager<IdentityUser> SignInManager
+@{
+    ViewData["Title"] = "Dashboard";
+    var isSignedIn = SignInManager.IsSignedIn(User);
+}
+
+@Html.AntiForgeryToken()
+
+<section class="hero">
+    <div>
+        <h1 class="hero-title">PAW Media Hub</h1>
+        <p class="hero-subtitle">
+            @Model.Sources.Count APIs en un solo lugar: GIFs, memes, fotos de la NASA, libros, noticias, videos, arte, chistes y música.
+            Todo se puede filtrar, guardar en favoritos y descargar o subir en el formato JSON común v1.0.
+        </p>
+    </div>
+    <form class="hero-search" id="globalSearch" role="search">
+        <label class="visually-hidden" for="globalSearchInput">Buscar en todas las APIs</label>
+        <input id="globalSearchInput" class="form-control form-control-lg" type="search"
+               placeholder="Buscar en todas las APIs (ej. space, cat, music)…" autocomplete="off" />
+        <button class="btn btn-primary btn-lg" type="submit">Buscar</button>
+        <button class="btn btn-outline-secondary btn-lg" type="button" id="resetSearch" title="Volver al contenido por defecto">↺</button>
+    </form>
+</section>
+
+@if (Model.ApiError is not null)
+{
+    <div class="alert alert-danger">@Model.ApiError</div>
+}
+
+<!-- ================= Modo Mood (elemento sorpresa) ================= -->
+<section id="mood" class="mood-section">
+    <div class="mood-intro">
+        <h2>¿Cómo te sientes hoy?</h2>
+        <p>Elige un mood y el dashboard arma un mix sorpresa: una pieza al azar de cada API, buscada según tu ánimo.</p>
+    </div>
+    <div class="mood-buttons" role="group" aria-label="Elegir mood">
+        @foreach (var mood in Model.Moods)
+        {
+            <button type="button" class="mood-btn" data-mood="@mood.Id" style="--mood-color:@mood.Color">
+                <span class="mood-emoji" aria-hidden="true">@mood.Emoji</span>
+                <span>@mood.Name</span>
+            </button>
+        }
+    </div>
+
+    <div id="moodPanel" class="mood-panel" hidden>
+        <header class="mood-panel-header">
+            <div>
+                <h3 id="moodTitle"></h3>
+                <p id="moodTagline" class="mb-0"></p>
+            </div>
+            <div class="mood-actions">
+                <button type="button" class="btn btn-light" id="moodReroll">🎲 Otro mix</button>
+                <button type="button" class="btn btn-light" id="moodSave">⭐ Guardar mix</button>
+                <button type="button" class="btn btn-light" id="moodDownload">⬇ Descargar mix (.json)</button>
+                <button type="button" class="btn btn-outline-light" id="moodClose" aria-label="Cerrar mix">✕</button>
+            </div>
+        </header>
+        <p id="moodStatus" class="mood-status"></p>
+        <div id="moodGrid" class="media-grid"></div>
+    </div>
+</section>
+
+<!-- ================= Filtros avanzados (funcionalidad especial del grupo) ================= -->
+<section class="filter-bar" id="filterBar" aria-label="Filtros">
+    <div class="filter-row">
+        <input type="search" class="form-control" id="fText" placeholder="Filtrar por texto…" />
+        <select class="form-select" id="fCategory" aria-label="Categoría">
+            <option value="">Todas las categorías</option>
+            @foreach (var c in ExportCategories.All)
+            {
+                <option value="@c">@c</option>
+            }
+        </select>
+        <select class="form-select" id="fMediaType" aria-label="Tipo de medio">
+            <option value="">Todos los tipos</option>
+            @foreach (var t in MediaTypes.All)
+            {
+                <option value="@t">@MediaHelper.Icon(t) @MediaHelper.MediaTypeLabel(t)</option>
+            }
+        </select>
+        <select class="form-select" id="fSource" aria-label="Fuente">
+            <option value="">Todas las fuentes</option>
+            @foreach (var s in Model.Sources)
+            {
+                <option value="@s.Id">@s.Icon @s.Name</option>
+            }
+        </select>
+        <label class="filter-date">Desde <input type="date" class="form-control" id="fFrom" /></label>
+        <label class="filter-date">Hasta <input type="date" class="form-control" id="fTo" /></label>
+        <select class="form-select" id="fSort" aria-label="Ordenar">
+            <option value="">Orden de la API</option>
+            <option value="newest">Más recientes</option>
+            <option value="oldest">Más antiguos</option>
+            <option value="title">Título A-Z</option>
+            <option value="source">Fuente</option>
+        </select>
+    </div>
+    <div class="filter-row filter-row-secondary">
+        <span id="filterCount" class="text-muted small"></span>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Vista">
+            <button type="button" class="btn btn-outline-secondary active" data-view="sources">Por fuente</button>
+            <button type="button" class="btn btn-outline-secondary" data-view="all">Todo junto</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-link" id="clearFilters">Limpiar filtros</button>
+        <button type="button" class="btn btn-sm btn-outline-primary ms-auto" id="downloadView">⬇ Descargar lo que veo (.json)</button>
+    </div>
+</section>
+
+<!-- ================= Contenedores por API ================= -->
+<div id="sourcesView" class="sources-view">
+    @foreach (var source in Model.Sources)
+    {
+        <section class="source-container" data-source-id="@source.Id" aria-labelledby="title-@source.Id">
+            <header class="source-header">
+                <div class="source-heading">
+                    <span class="source-icon" aria-hidden="true">@source.Icon</span>
+                    <div>
+                        <h2 id="title-@source.Id" class="source-title">@source.Name</h2>
+                        <p class="source-desc">@source.Description</p>
+                    </div>
+                </div>
+                <div class="source-tools">
+                    <span class="badge rounded-pill text-bg-light">@source.Category</span>
+                    <span class="badge rounded-pill text-bg-light">@MediaHelper.Icon(source.MediaType) @MediaHelper.MediaTypeLabel(source.MediaType)</span>
+                    @if (source.RequiresKey && !source.IsConfigured)
+                    {
+                        <span class="badge rounded-pill text-bg-warning" title="Configurar la API key en PAW.API">Sin API key</span>
+                    }
+                    <form class="source-search" data-source-search="@source.Id">
+                        <input type="search" class="form-control form-control-sm" placeholder="@(source.SearchHint ?? "Buscar…")" aria-label="Buscar en @source.Name" />
+                        <button class="btn btn-sm btn-outline-secondary" type="submit" title="Buscar">🔍</button>
+                    </form>
+                </div>
+            </header>
+            <div class="source-status" data-status></div>
+            <div class="media-grid" data-grid></div>
+        </section>
+    }
+</div>
+
+<div id="allView" class="all-view" hidden>
+    <div class="media-grid" id="allGrid"></div>
+</div>
+
+<div id="toast" class="app-toast" role="status" aria-live="polite" hidden></div>
+
+<script id="dashboardConfig" type="application/json">
+    @Json.Serialize(new
+    {
+        sources = Model.Sources,
+        moods = Model.Moods,
+        isSignedIn,
+        loginUrl = Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Dashboard") }),
+        urls = new
+        {
+            source = Url.Action("Source", "Dashboard"),
+            mood = Url.Action("Mood", "Dashboard"),
+            keys = Url.Action("Keys", "Favorites"),
+            add = Url.Action("Add", "Favorites"),
+            remove = Url.Action("Remove", "Favorites"),
+            saveMix = Url.Action("SaveMix", "Favorites")
+        }
+    })
+</script>
+
+@section Scripts {
+    <script src="~/js/media-card.js" asp-append-version="true"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

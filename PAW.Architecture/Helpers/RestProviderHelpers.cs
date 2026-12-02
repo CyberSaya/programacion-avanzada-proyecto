@@ -1,5 +1,4 @@
-﻿using System.Net.Http.Headers;
-using System.Text;
+﻿using System.Text;
 
 namespace APW.Architecture.Helpers;
 
@@ -8,19 +7,6 @@ namespace APW.Architecture.Helpers;
 /// </summary>
 internal static class RestProviderHelpers
 {
-	/// <summary>
-	/// Creates an <see cref="HttpClient"/> with the specified base address.
-	/// </summary>
-	/// <param name="endpoint">The base URL for the HTTP client.</param>
-	/// <returns>A configured instance of <see cref="HttpClient"/>.</returns>
-	internal static HttpClient CreateHttpClient(string endpoint)
-	{
-		var client = new HttpClient { BaseAddress = new Uri(endpoint) };
-		client.DefaultRequestHeaders.Accept.Clear();
-		client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-		return client;
-	}
-
 	/// <summary>
 	/// Creates a <see cref="StringContent"/> object for the specified content.
 	/// </summary>
@@ -33,11 +19,13 @@ internal static class RestProviderHelpers
 	/// </summary>
 	/// <param name="response">The <see cref="HttpResponseMessage"/> to read the content from.</param>
 	/// <returns>A task that represents the asynchronous operation, containing the response content as a string.</returns>
-	/// <exception cref="HttpRequestException">Thrown if the response indicates a failure.</exception>
+	/// <exception cref="RestProviderException">Thrown if the response indicates a failure (keeps status code and body).</exception>
 	internal static async Task<string> GetResponse(HttpResponseMessage response)
 	{
-		response.EnsureSuccessStatusCode();
-		return await response.Content.ReadAsStringAsync();
+		var body = await response.Content.ReadAsStringAsync();
+		if (!response.IsSuccessStatusCode)
+			throw new RestProviderException((int)response.StatusCode, body);
+		return body;
 	}
 
 	/// <summary>

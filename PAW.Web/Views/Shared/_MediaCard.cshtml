@@ -1,0 +1,109 @@
+@model MediaCardViewModel
+@{
+    var item = Model.Item;
+    var url = MediaHelper.SafeUrl(item.Url);
+    var image = MediaHelper.ImageSrc(item);
+    var embed = item.MediaType == MediaTypes.Video ? MediaHelper.EmbedUrl(item.Url) : null;
+}
+
+<article class="media-card media-@item.MediaType">
+    <div class="media-frame">
+        @switch (item.MediaType)
+        {
+            case MediaTypes.Video:
+                if (MediaHelper.IsDirectVideo(url))
+                {
+                    <video controls preload="none" playsinline poster="@image" src="@url"></video>
+                }
+                else if (embed is not null)
+                {
+                    <iframe src="@embed" title="@item.Title" loading="lazy" allowfullscreen
+                            allow="accelerometer; encrypted-media; picture-in-picture"></iframe>
+                }
+                else if (image is not null)
+                {
+                    <img src="@image" alt="@item.Title" loading="lazy" onerror="this.closest('.media-frame')?.classList.add('is-broken')" />
+                }
+                break;
+
+            case MediaTypes.Audio:
+                <div class="audio-frame">
+                    @if (image is not null)
+                    {
+                        <img src="@image" alt="" loading="lazy" onerror="this.closest('.media-frame')?.classList.add('is-broken')" />
+                    }
+                    @if (url is not null)
+                    {
+                        <audio controls preload="none" src="@url"></audio>
+                    }
+                </div>
+                break;
+
+            case MediaTypes.Image:
+            case MediaTypes.Gif:
+                if (image is not null)
+                {
+                    <img src="@image" alt="@item.Title" loading="lazy" onerror="this.closest('.media-frame')?.classList.add('is-broken')" />
+                }
+                break;
+
+            default:
+                if (image is not null)
+                {
+                    <img src="@image" alt="" loading="lazy" onerror="this.closest('.media-frame')?.classList.add('is-broken')" />
+                }
+                else
+                {
+                    <div class="text-frame"><span aria-hidden="true">@MediaHelper.Icon(item.MediaType)</span></div>
+                }
+                break;
+        }
+    </div>
+
+    <div class="media-body">
+        <div class="media-meta">
+            <span class="chip">@MediaHelper.Icon(item.MediaType) @MediaHelper.MediaTypeLabel(item.MediaType)</span>
+            @if (!string.IsNullOrEmpty(item.Category))
+            {
+                <span class="chip chip-soft">@item.Category</span>
+            }
+            @if (!string.IsNullOrEmpty(Model.Mood) && MoodCatalog.Find(Model.Mood) is { } mood)
+            {
+                <span class="chip chip-mood" title="Guardado desde el Modo Mood">@mood.Emoji @mood.Name</span>
+            }
+            @if (Model.Origin == FavoriteOrigins.Import)
+            {
+                <span class="chip chip-soft" title="Vino de un archivo importado">📥 importado</span>
+            }
+        </div>
+        <h3 class="media-title">
+            @if (url is not null)
+            {
+                <a href="@url" target="_blank" rel="noopener noreferrer">@item.Title</a>
+            }
+            else
+            {
+                @item.Title
+            }
+        </h3>
+        @if (!string.IsNullOrWhiteSpace(item.Description))
+        {
+            <p class="media-desc">@item.Description</p>
+        }
+    </div>
+
+    <footer class="media-actions">
+        <span class="media-source" title="@Model.SourceId">@Model.SourceName</span>
+        <time datetime="@item.CreatedAt.ToString(UtcDateTimeConverter.Format)" title="Fecha del contenido">
+            @item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")
+        </time>
+        @if (Model.CanRemove && Model.FavoriteId is int favoriteId)
+        {
+            <form asp-controller="Favorites" asp-action="Remove" method="post" class="d-inline">
+                <input type="hidden" name="id" value="@favoriteId" />
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                <button type="submit" class="icon-btn" title="Quitar de favoritos" aria-label="Quitar de favoritos">🗑️</button>
+            </form>
+        }
+    </footer>
+</article>

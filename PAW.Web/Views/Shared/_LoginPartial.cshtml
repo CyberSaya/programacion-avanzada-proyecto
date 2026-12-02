@@ -1,0 +1,24 @@
+@inject SignInManager<IdentityUser> SignInManager
+
+<ul class="navbar-nav ms-auto align-items-sm-center">
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <li class="nav-item">
+            <span class="nav-link user-chip" title="Sesión iniciada">👤 @User.Identity?.Name</span>
+        </li>
+        <li class="nav-item">
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-light ms-sm-2">Salir</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+        </li>
+        <li class="nav-item">
+            <a class="btn btn-sm btn-light ms-sm-2" asp-controller="Account" asp-action="Register">Crear cuenta</a>
+        </li>
+    }
+</ul>

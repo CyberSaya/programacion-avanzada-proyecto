@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "exportedAt": "14/10/2026",
+  "exportedBy": "Grupo con errores",
+  "sources": [
+    {
+      "id": "Reddit Memes",
+      "name": "Reddit",
+      "category": "Memes",
+      "items": [
+        {
+          "id": "1",
+          "title": "Meme",
+          "mediaType": "Imagen",
+          "createdAt": "2026-10-13T09:45:00",
+          "data": "{\"ups\":10}"
+        },
+        {
+          "id": "2",
+          "mediaType": "image",
+          "createdAt": "2026-10-13T09:45:00Z"
+        }
+      ]
+    }
+  ]
+}

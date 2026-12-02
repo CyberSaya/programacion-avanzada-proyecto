@@ -15,9 +15,10 @@ namespace PAW.Web.Controllers
             _logger = logger;
         }
 
+        // La página principal ahora es el dashboard.
         public IActionResult Index()
         {
-            return View(new HomeViewModel());
+            return RedirectToAction("Index", "Dashboard");
         }
 
         public IActionResult Privacy()

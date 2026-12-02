@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PAW.DataAccess", "PAW.DataA
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PAW.Architecture", "PAW.Architecture\PAW.Architecture.csproj", "{168DB680-82D5-3A8D-C8CB-420529DB86CA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PAW.Tests", "PAW.Tests\PAW.Tests.csproj", "{E3DDF951-F54A-4DCD-BC15-47A9600BEB2F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -39,6 +41,10 @@ Global
 		{168DB680-82D5-3A8D-C8CB-420529DB86CA}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{168DB680-82D5-3A8D-C8CB-420529DB86CA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{168DB680-82D5-3A8D-C8CB-420529DB86CA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E3DDF951-F54A-4DCD-BC15-47A9600BEB2F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E3DDF951-F54A-4DCD-BC15-47A9600BEB2F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E3DDF951-F54A-4DCD-BC15-47A9600BEB2F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E3DDF951-F54A-4DCD-BC15-47A9600BEB2F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
