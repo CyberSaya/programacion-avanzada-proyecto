@@ -273,4 +273,22 @@ public class ExchangeFormatTests
             foreach (var id in sourceIds)
                 Assert.True(mood.Queries.ContainsKey(id), $"El mood {mood.Id} no tiene búsqueda para {id}");
     }
+    //test cases for invalid documents
+    [Fact]
+    public void MissingVersion_IsRejected()
+    {
+        var json = """{ "sources": [] }""";
+        var result = DashboardExportValidator.Validate(json);
+
+        Assert.False(result.IsValid);
+    }
+
+    [Fact]
+    public void EmptyItemId_IsRejected()
+    {
+        var json = MinimalWith("""{ "id": "", "title": "A", "mediaType": "text", "createdAt": "2026-10-14T18:30:00Z" }""");
+        var result = DashboardExportValidator.Validate(json);
+
+        Assert.False(result.IsValid);
+    }
 }
