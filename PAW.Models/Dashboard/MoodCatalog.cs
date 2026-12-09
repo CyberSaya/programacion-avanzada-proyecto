@@ -99,6 +99,60 @@ public static class MoodCatalog
         },
         new()
         {
+            Id = "motivado", Name = "Motivado", Emoji = "💪", Color = "#ea580c",
+            Tagline = "Un impulso para seguir adelante: inspiración, logros y energía positiva.",
+            Queries = new Dictionary<string, string>
+            {
+                ["giphy"] = "you can do it motivation",
+                ["meme-api"] = "wholesomememes",
+                ["nasa-images"] = "apollo moon landing",
+                ["open-library"] = "personal development",
+                ["spaceflight-news"] = "mission success",
+                ["hacker-news"] = "startup",
+                ["pixabay-videos"] = "running fitness",
+                ["cleveland-art"] = "victory",
+                ["jokeapi"] = "Pun",
+                ["itunes"] = "workout motivation"
+            }
+        },
+        new()
+        {
+            Id = "nostalgico", Name = "Nostálgico", Emoji = "🥹", Color = "#a855f7",
+            Tagline = "Recuerdos bonitos: música clásica, historia y momentos especiales.",
+            Queries = new Dictionary<string, string>
+            {
+                ["giphy"] = "nostalgia memories",
+                ["meme-api"] = "wholesomememes",
+                ["nasa-images"] = "apollo 11",
+                ["open-library"] = "history",
+                ["spaceflight-news"] = "apollo",
+                ["hacker-news"] = "retro computing",
+                ["pixabay-videos"] = "vintage memories",
+                ["cleveland-art"] = "nostalgia",
+                ["jokeapi"] = "Pun",
+                ["itunes"] = "80s classics"
+            }
+        },
+        new()
+        {
+            Id = "tranquilo", Name = "Tranquilo", Emoji = "🌿", Color = "#059669",
+            Tagline = "Un momento de paz: paisajes, arte y sonidos relajantes.",
+            Queries = new Dictionary<string, string>
+            {
+                ["giphy"] = "peaceful nature",
+                ["meme-api"] = "aww",
+                ["nasa-images"] = "earth",
+                ["open-library"] = "nature",
+                ["spaceflight-news"] = "earth observation",
+                ["hacker-news"] = "wellness",
+                ["pixabay-videos"] = "forest river",
+                ["cleveland-art"] = "landscape",
+                ["jokeapi"] = "Pun",
+                ["itunes"] = "ambient relaxation"
+            }
+        },
+        new()
+        {
             Id = "cansado", Name = "Cansado", Emoji = "😴", Color = "#6366f1",
             Tagline = "Bajar revoluciones: lluvia, jazz y poesía.",
             Queries = new Dictionary<string, string>
