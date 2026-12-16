@@ -4,7 +4,13 @@
     @if (SignInManager.IsSignedIn(User))
     {
         <li class="nav-item">
-            <span class="nav-link user-chip" title="Sesión iniciada">👤 @User.Identity?.Name</span>
+            @{
+                var role = AppRoles.All.FirstOrDefault(r => User.IsInRole(r)) ?? AppRoles.Lector;
+            }
+            <span class="nav-link user-chip" title="@AppRoles.Describe(role)">
+                👤 @User.Identity?.Name
+                <span class="badge role-badge ms-1 text-bg-@(role == AppRoles.Admin ? "danger" : role == AppRoles.Editor ? "primary" : "secondary")">@role</span>
+            </span>
         </li>
         <li class="nav-item">
             <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">

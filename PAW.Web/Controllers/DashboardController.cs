@@ -1,6 +1,7 @@
 using APW.Architecture;
 using Microsoft.AspNetCore.Mvc;
 using PAW.Models.Exchange;
+using PAW.Web.Infrastructure;
 using PAW.Web.Models;
 using PAW.Web.Services;
 
@@ -24,6 +25,20 @@ public class DashboardController(IDashboardApiService api, ILogger<DashboardCont
         {
             logger.LogError(ex, "No se pudo obtener la lista de fuentes");
             model.ApiError = "No se pudo conectar con PAW.API. Verifique que el proyecto PAW.API esté corriendo (https://localhost:7038).";
+        }
+
+        // Solo el Admin ve la sección "Agregar fuente" con la lista de fuentes que agregó.
+        if (model.ApiError is null && User.IsInRole(AppRoles.Admin))
+        {
+            try
+            {
+                model.CustomSources = await api.GetCustomSourcesAsync();
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "No se pudieron cargar las fuentes del Admin");
+                model.CustomSourcesError = "No se pudieron cargar las fuentes agregadas. ¿PAW.API creó la tabla Sources?";
+            }
         }
         return View(model);
     }

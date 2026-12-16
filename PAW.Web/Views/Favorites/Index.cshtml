@@ -3,6 +3,7 @@
     ViewData["Title"] = "Favoritos";
     var f = Model.Filter;
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var canModify = AppRoles.CanModify(User);
     var exportRoute = new Dictionary<string, string?>
     {
         ["q"] = f.Q, ["category"] = f.Category, ["mediaType"] = f.MediaType, ["sourceId"] = f.SourceId,
@@ -21,6 +22,11 @@
         <a class="btn btn-outline-secondary" asp-action="Import">⬆ Importar JSON</a>
     </div>
 </div>
+
+@if (!canModify)
+{
+    <div class="alert alert-info">Tu cuenta es de <strong>solo lectura</strong>. Puedes ver y descargar, pero para guardar, quitar o importar un administrador debe darte el rol Editor.</div>
+}
 
 @if (Model.Error is not null)
 {
@@ -123,7 +129,7 @@ else
             <partial name="_MediaCard" model="new MediaCardViewModel
             {
                 Item = fav.Item, SourceId = fav.SourceId, SourceName = fav.SourceName, FavoriteId = fav.Id,
-                Mood = fav.Mood, Origin = fav.Origin, SavedAt = fav.SavedAt, CanRemove = true, ReturnUrl = returnUrl
+                Mood = fav.Mood, Origin = fav.Origin, SavedAt = fav.SavedAt, CanRemove = canModify, ReturnUrl = returnUrl
             }" />
         }
     </div>

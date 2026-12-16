@@ -23,6 +23,7 @@
     };
 
     const $ = (id) => document.getElementById(id);
+    const READ_ONLY_MESSAGE = "Tu cuenta es de solo lectura. Un administrador debe darte el rol Editor para guardar.";
     const filters = {
         text: $("fText"), category: $("fCategory"), mediaType: $("fMediaType"),
         source: $("fSource"), from: $("fFrom"), to: $("fTo"), sort: $("fSort")
@@ -38,6 +39,9 @@
         if (response.status === 401) {
             window.location.href = config.loginUrl;
             throw new Error("Necesitas iniciar sesión.");
+        }
+        if (response.status === 403) {
+            throw new Error(READ_ONLY_MESSAGE);
         }
 
         let body = null;
@@ -111,6 +115,10 @@
     async function toggleFavorite(button, item, source, mood) {
         if (!config.isSignedIn) {
             window.location.href = config.loginUrl;
+            return;
+        }
+        if (!config.canModify) {
+            toast(READ_ONLY_MESSAGE, true);
             return;
         }
 
@@ -310,7 +318,7 @@
         downloadJson(`dashboard-${stamp()}.json`, {
             version: "1.0",
             exportedAt: nowIsoUtc(),
-            exportedBy: "PAW Media Hub - Universidad Fidelitas",
+            exportedBy: "Media Hub - Grupo 7 - Universidad Fidelitas",
             sources: [...grouped.values()]
         });
     }
@@ -381,6 +389,10 @@
         if (!state.moodMix) return;
         if (!config.isSignedIn) {
             window.location.href = config.loginUrl;
+            return;
+        }
+        if (!config.canModify) {
+            toast(READ_ONLY_MESSAGE, true);
             return;
         }
         try {

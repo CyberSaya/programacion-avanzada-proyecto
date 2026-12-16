@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Caching.Memory;
 using PAW.API.Sources;
 using PAW.Models.Dashboard;
@@ -22,24 +23,36 @@ public class ContentService : IContentService
     private const int MoodPoolSize = 15;
 
     private readonly IReadOnlyDictionary<string, IContentSource> _sources;
+    private readonly IDynamicSourceRegistry _dynamicSources;
     private readonly IMemoryCache _cache;
     private readonly ILogger<ContentService> _logger;
     private readonly string _exportedBy;
 
-    public ContentService(IEnumerable<IContentSource> sources, IMemoryCache cache,
+    public ContentService(IEnumerable<IContentSource> sources, IDynamicSourceRegistry dynamicSources, IMemoryCache cache,
         ILogger<ContentService> logger, IConfiguration configuration)
     {
         _sources = sources.ToDictionary(s => s.Info.Id);
+        _dynamicSources = dynamicSources;
         _cache = cache;
         _logger = logger;
-        _exportedBy = configuration["Dashboard:ExportedBy"] ?? "PAW Media Hub";
+        _exportedBy = configuration["Dashboard:ExportedBy"] ?? "Media Hub";
     }
 
-    public IReadOnlyList<SourceInfo> GetSources() => _sources.Values.Select(s => s.Info).ToList();
+    /// <summary>Las 12 fuentes fijas (conectores) + las fuentes RSS que agregó el Admin (tabla Sources).</summary>
+    private IEnumerable<IContentSource> AllSources => _sources.Values.Concat(_dynamicSources.Sources);
+
+    private bool TryGetSource(string id, [NotNullWhen(true)] out IContentSource? source)
+    {
+        if (_sources.TryGetValue(id, out source)) return true;
+        source = _dynamicSources.Find(id);
+        return source is not null;
+    }
+
+    public IReadOnlyList<SourceInfo> GetSources() => AllSources.Select(s => s.Info).ToList();
 
     public async Task<ExportSource> GetSourceAsync(string sourceId, string? search, int limit, CancellationToken ct)
     {
-        if (!_sources.TryGetValue(sourceId, out var source))
+        if (!TryGetSource(sourceId, out var source))
             throw new KeyNotFoundException($"No existe la fuente '{sourceId}'.");
 
         limit = Math.Clamp(limit, 1, 30);
@@ -59,7 +72,7 @@ public class ContentService : IContentService
     public async Task<(DashboardExport Export, List<string> FailedSources)> GetAllAsync(string? search, int limit, CancellationToken ct)
     {
         var failed = new List<string>();
-        var tasks = _sources.Keys.Select(async id =>
+        var tasks = AllSources.Select(s => s.Info.Id).ToList().Select(async id =>
         {
             try
             {
@@ -93,7 +106,7 @@ public class ContentService : IContentService
                    ?? throw new KeyNotFoundException($"No existe el mood '{moodId}'.");
 
         var failed = new List<string>();
-        var tasks = _sources.Values.Select(async source =>
+        var tasks = AllSources.ToList().Select(async source =>
         {
             var id = source.Info.Id;
             var term = mood.Queries.TryGetValue(id, out var q) ? q : string.Empty; // fuentes sin término (ej. clima) usan su contenido normal

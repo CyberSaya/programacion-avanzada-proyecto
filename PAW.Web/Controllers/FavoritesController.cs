@@ -7,6 +7,7 @@ using Microsoft.Extensions.Caching.Memory;
 using PAW.Architecture.Exchange;
 using PAW.Models.Dashboard;
 using PAW.Models.Exchange;
+using PAW.Web.Infrastructure;
 using PAW.Web.Models;
 using PAW.Web.Services;
 
@@ -63,6 +64,7 @@ public class FavoritesController(IDashboardApiService api, IMemoryCache cache, I
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = AppRoles.CanModifyPolicy)] // solo Admin o Editor
     public async Task<IActionResult> Add([FromBody] FavoriteRequest request)
     {
         try
@@ -79,6 +81,7 @@ public class FavoritesController(IDashboardApiService api, IMemoryCache cache, I
     /// <summary>Guarda el mix completo del Modo Mood (se envía como archivo del formato común).</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = AppRoles.CanModifyPolicy)] // solo Admin o Editor
     public async Task<IActionResult> SaveMix([FromBody] SaveMixRequest request)
     {
         try
@@ -94,6 +97,7 @@ public class FavoritesController(IDashboardApiService api, IMemoryCache cache, I
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = AppRoles.CanModifyPolicy)] // solo Admin o Editor
     public async Task<IActionResult> Remove(int id, string? returnUrl)
     {
         try
@@ -159,6 +163,11 @@ public class FavoritesController(IDashboardApiService api, IMemoryCache cache, I
     [RequestSizeLimit(MaxUploadBytes + 64 * 1024)]
     public async Task<IActionResult> Import(IFormFile? file, string? token, string mode = "preview")
     {
+        // Ver/validar un JSON de otro grupo: cualquier usuario con sesión.
+        // Guardarlo en la base de datos: solo Admin o Editor.
+        if (mode == "save" && !AppRoles.CanModify(User))
+            return Forbid();
+
         var model = new ImportViewModel { FileName = file?.FileName };
         string? json = null;
 

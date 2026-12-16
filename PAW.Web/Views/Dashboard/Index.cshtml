@@ -7,9 +7,75 @@
 
 @Html.AntiForgeryToken()
 
+@if (User.IsInRole(AppRoles.Admin))
+{
+    var openPanel = TempData["AddSourceOpen"] is true;
+    <details class="admin-sources card shadow-sm mb-3" open="@openPanel">
+        <summary class="card-body py-2 d-flex align-items-center gap-2">
+            <span class="badge text-bg-danger">Admin</span>
+            <strong>➕ Agregar fuente</strong>
+            <span class="text-muted small">Feeds RSS/XML · @Model.CustomSources.Count agregada(s)</span>
+        </summary>
+        <div class="card-body pt-0">
+            <form asp-controller="ManageSources" asp-action="Add" method="post" class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small mb-1" for="srcName">Nombre</label>
+                    <input id="srcName" name="Name" class="form-control" maxlength="200" placeholder="Ej: CRHoy Tecnología" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small mb-1" for="srcUrl">URL del feed RSS</label>
+                    <input id="srcUrl" name="Url" type="url" class="form-control" maxlength="500" placeholder="https://…/rss.xml" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small mb-1" for="srcCategory">Categoría</label>
+                    <select id="srcCategory" name="Category" class="form-select">
+                        @foreach (var category in ExportCategories.All)
+                        {
+                            <option value="@category" selected="@(category == "noticias")">@category</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small mb-1" for="srcDescription">Descripción (opcional)</label>
+                    <input id="srcDescription" name="Description" class="form-control" maxlength="500" />
+                </div>
+                <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span class="small text-muted">Antes de guardar se lee el feed para comprobar que funciona. Se guarda en la tabla <code>Sources</code> (ComponentType = feed).</span>
+                    <button type="submit" class="btn btn-primary">Agregar fuente</button>
+                </div>
+            </form>
+
+            @if (Model.CustomSourcesError is not null)
+            {
+                <div class="alert alert-warning mt-3 mb-0">@Model.CustomSourcesError</div>
+            }
+            else if (Model.CustomSources.Count > 0)
+            {
+                <ul class="list-group mt-3">
+                    @foreach (var custom in Model.CustomSources)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <div class="text-truncate">
+                                📡 <strong>@custom.Name</strong>
+                                <span class="badge text-bg-light">@custom.Category</span>
+                                <div class="small text-muted text-truncate">@custom.Url</div>
+                            </div>
+                            <form asp-controller="ManageSources" asp-action="Delete" method="post"
+                                  onsubmit="return confirm('¿Quitar esta fuente del dashboard? Los favoritos ya guardados se conservan.');">
+                                <input type="hidden" name="id" value="@custom.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </details>
+}
+
 <section class="hero">
     <div>
-        <h1 class="hero-title">PAW Media Hub</h1>
+        <h1 class="hero-title">Media Hub</h1>
         <p class="hero-subtitle">
             @Model.Sources.Count APIs en un solo lugar: GIFs, memes, fotos de la NASA, libros, noticias, videos, arte, chistes y música.
             Todo se puede filtrar, guardar en favoritos y descargar o subir en el formato JSON común v1.0.
@@ -153,6 +219,7 @@
         sources = Model.Sources,
         moods = Model.Moods,
         isSignedIn,
+        canModify = AppRoles.CanModify(User),
         loginUrl = Url.Action("Login", "Account", new { returnUrl = Url.Action("Index", "Dashboard") }),
         urls = new
         {

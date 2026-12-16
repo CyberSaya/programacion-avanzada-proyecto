@@ -19,6 +19,12 @@ public class DashboardDbContext : IdentityDbContext<IdentityUser>
 
     public DbSet<Favorite> Favorites => Set<Favorite>();
 
+    /// <summary>Fuentes RSS agregadas por el Admin (tabla Sources del enunciado).</summary>
+    public DbSet<CustomSource> Sources => Set<CustomSource>();
+
+    /// <summary>Secrets/Settings: API keys cifradas que el Admin guarda en Configuración.</summary>
+    public DbSet<AppSetting> Settings => Set<AppSetting>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // Primero Identity: configura AspNetUsers, AspNetRoles, etc.
@@ -67,6 +73,34 @@ public class DashboardDbContext : IdentityDbContext<IdentityUser>
                 .WithMany()
                 .HasForeignKey(f => f.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Sources y Settings se crean con SQL idempotente en DashboardDatabaseInitializer
+        // (ExcludeFromMigrations). Así no hace falta generar una migración nueva y la
+        // migración InicialDashboard que ya tiene cada integrante sigue sirviendo igual.
+        modelBuilder.Entity<CustomSource>(entity =>
+        {
+            entity.ToTable("Sources", t => t.ExcludeFromMigrations());
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Url).IsRequired().HasMaxLength(500);
+            entity.Property(s => s.Name).IsRequired().HasMaxLength(200);
+            entity.Property(s => s.Description).HasMaxLength(500);
+            entity.Property(s => s.ComponentType).IsRequired().HasMaxLength(100);
+            entity.Property(s => s.Category).IsRequired().HasMaxLength(30);
+            entity.Property(s => s.CreatedAt).HasColumnType("datetime2");
+            entity.Ignore(s => s.SourceId);
+        });
+
+        modelBuilder.Entity<AppSetting>(entity =>
+        {
+            entity.ToTable("Settings", t => t.ExcludeFromMigrations());
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Key).IsRequired().HasMaxLength(200);
+            entity.Property(s => s.Value).IsRequired().HasColumnType("nvarchar(max)");
+            entity.Property(s => s.Description).HasMaxLength(500);
+            entity.Property(s => s.UpdatedAt).HasColumnType("datetime2");
+            entity.Property(s => s.UpdatedBy).HasMaxLength(256);
+            entity.HasIndex(s => s.Key).IsUnique().HasDatabaseName("UX_Settings_Key");
         });
     }
 }

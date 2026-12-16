@@ -1,0 +1,108 @@
+@model SettingsViewModel
+@{
+    ViewData["Title"] = "Configuración · Secrets";
+}
+
+<partial name="_ConfigTabs" model="@("secrets")" />
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2 small text-muted">
+        Los secrets se guardan <strong>cifrados</strong> en la tabla <code>Settings</code> y nunca se vuelven a mostrar completos.
+        Un valor guardado aquí tiene prioridad sobre User Secrets; si se elimina, la API vuelve a usar el de User Secrets (si existe).
+        El cambio aplica de inmediato, sin reiniciar.
+    </div>
+</div>
+
+@if (Model.Error is not null)
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Secret</th>
+                    <th>Valor actual</th>
+                    <th>Origen</th>
+                    <th style="width: 360px">Cambiar valor</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Settings)
+                {
+                    <tr>
+                        <td>
+                            <strong>@s.Name</strong>
+                            <div class="small text-muted"><code>@s.Key</code></div>
+                            @if (!string.IsNullOrEmpty(s.UsedBy)) { <div class="small">Lo usa: @s.UsedBy</div> }
+                            @if (!string.IsNullOrEmpty(s.Description)) { <div class="small text-muted">@s.Description</div> }
+                        </td>
+                        <td><code>@(s.Masked ?? "—")</code></td>
+                        <td>
+                            @switch (s.Origin)
+                            {
+                                case SettingOrigins.Database:
+                                    <span class="badge text-bg-success">Base de datos (cifrado)</span>
+                                    break;
+                                case SettingOrigins.Config:
+                                    <span class="badge text-bg-info">User Secrets / appsettings</span>
+                                    break;
+                                default:
+                                    <span class="badge text-bg-warning">Sin configurar</span>
+                                    break;
+                            }
+                            @if (s.Unreadable)
+                            {
+                                <div class="small text-danger mt-1">El valor guardado no se pudo descifrar en esta máquina. Vuelva a guardarlo.</div>
+                            }
+                            @if (s.UpdatedAt is DateTime updated)
+                            {
+                                <div class="small text-muted mt-1">@updated.ToLocalTime().ToString("dd MMM yyyy HH:mm") · @s.UpdatedBy</div>
+                            }
+                        </td>
+                        <td>
+                            <form asp-action="Save" method="post" class="d-flex gap-2">
+                                <input type="hidden" name="name" value="@s.Name" />
+                                <input type="password" name="value" class="form-control form-control-sm" placeholder="Nuevo valor" autocomplete="new-password" required />
+                                <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
+                            </form>
+                        </td>
+                        <td>
+                            @if (s.Origin == SettingOrigins.Database || s.Unreadable)
+                            {
+                                <form asp-action="Delete" method="post" onsubmit="return confirm('¿Eliminar este secret de la base de datos?');">
+                                    <input type="hidden" name="name" value="@s.Name" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar de la base de datos">🗑</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h2 class="h5">Agregar otro secret</h2>
+        <p class="small text-muted">Se guarda como <code>ApiKeys:&lt;Nombre&gt;</code>, listo para que lo use un conector nuevo.</p>
+        <form asp-action="Save" method="post" class="row g-2">
+            <div class="col-md-3">
+                <input name="name" class="form-control" placeholder="Nombre (ej. NewsApi)" pattern="[A-Za-z0-9_.\-]{1,60}" required />
+            </div>
+            <div class="col-md-4">
+                <input name="value" type="password" class="form-control" placeholder="Valor" autocomplete="new-password" required />
+            </div>
+            <div class="col-md-3">
+                <input name="description" class="form-control" placeholder="Descripción (opcional)" maxlength="500" />
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>

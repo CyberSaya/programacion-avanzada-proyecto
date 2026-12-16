@@ -1,4 +1,6 @@
-# PAW Media Hub · Proyecto final de Programación Avanzada en Web (SC-701)
+# Media Hub · Proyecto final de Programación Avanzada en Web (SC-701)
+
+**Grupo 7:** Nicole Gutierrez · Keilyn Zamora · Juan Diego Oporta · Kevin Calvo — Universidad Fidélitas
 
 Dashboard web que consume **12 APIs** de media (GIFs, memes, fotos, libros, noticias, videos, arte, chistes, música y clima), incluida una fuente **RSS/XML** (no JSON). Muestra todo en contenedores por fuente con **filtros avanzados**, guarda **favoritos por usuario en SQL Server** y permite **descargar y subir archivos JSON** en el formato común v1.0 acordado entre los grupos. El **elemento sorpresa** es el **Modo Mood**.
 
@@ -31,14 +33,24 @@ Está construido sobre la arquitectura de la Tarea #2 (Web → API → DataAcces
    Se corre desde la terminal de Visual Studio (View → Terminal), parado en la carpeta donde está `PAW.sln`. No uses la *Package Manager Console*: `Add-Migration` necesita el paquete `Microsoft.EntityFrameworkCore.Tools`, que el proyecto no incluye.
 
    No hace falta correr `Update-Database`: **PAW.API aplica las migraciones al arrancar** y crea el procedimiento almacenado. Si todavía no existe la migración, crea la base con `EnsureCreated` como respaldo.
-4. **Ejecutar API y Web juntos:** en la barra de Visual Studio elegir el perfil **"PAW Media Hub (API + Web)"** (archivo `PAW.slnLaunch`). La otra opción es clic derecho en la solución → *Configure Startup Projects* → *Multiple*: PAW.API y PAW.Web en *Start*.
+4. **Ejecutar API y Web juntos:** en la barra de Visual Studio elegir el perfil **"Media Hub (API + Web)"** (archivo `PAW.slnLaunch`). La otra opción es clic derecho en la solución → *Configure Startup Projects* → *Multiple*: PAW.API y PAW.Web en *Start*.
    - API: https://localhost:7038/swagger
    - Web: https://localhost:7076
-5. **Pruebas:** `dotnet test` (28 pruebas del formato JSON, del validador y de los moods). Para probar la API a mano está `PAW.API/PAW.API.http` (botón *Send request* en Visual Studio).
+5. **Pruebas:** `dotnet test` (30 pruebas del formato JSON, del validador y de los moods). Para probar la API a mano está `PAW.API/PAW.API.http` (botón *Send request* en Visual Studio).
 
 > **Llave interna Web ↔ API:** `InternalApi:Key` debe ser **igual** en `PAW.API/appsettings.json` y en `PAW.Web/appsettings.json`. Ya viene con una llave de desarrollo; si se cambia en uno, hay que cambiarla en el otro.
 >
 > Si la API usa otro puerto, se cambia `Api:BaseUrl` en `PAW.Web/appsettings.json`. Si SQL Server tiene otro nombre, se cambia `ConnectionStrings:DashboardDb` en los `appsettings.json` de **PAW.API y PAW.Web**.
+
+---
+
+6. **Primer ingreso como administrador:** al arrancar, PAW.Web crea los roles (Admin, Editor, Lector) y un usuario administrador con los datos de `AdminSeed` en `PAW.Web/appsettings.Development.json` (por defecto `admin@mediahub.local` / `Admin2026`). Para no dejar la contraseña en el repo, se puede mover a User Secrets del Web:
+   ```bash
+   cd PAW.Web
+   dotnet user-secrets set "AdminSeed:Email" "admin@mediahub.local"
+   dotnet user-secrets set "AdminSeed:Password" "OtraClave2026"
+   ```
+   y borrar el bloque `AdminSeed` del json. Si la cuenta ya existe, solo se le agrega el rol Admin (no se cambia su contraseña).
 
 ---
 
@@ -88,23 +100,47 @@ Entre todas cubren los 5 `mediaType` del contrato (text, image, gif, video y aud
 
 ---
 
-## 4. Requisitos del profesor y dónde está cada uno
+## 4. Requisitos del enunciado (Trabajo Final) y dónde está cada uno
 
-| Requisito | Implementación |
+| Requisito del enunciado | Implementación |
 |---|---|
-| 12 APIs | `PAW.API/Sources/Connectors/*.cs` (patrón Strategy con `IContentSource`) + lectores de Keilyn en `PAW.Architecture/Readers` (patrón Template Method) conectados con un Adapter. |
-| Leer algo que no sea JSON | `RssNewsReader` (BBC Mundo, RSS/XML). |
-| Contenedores con media (reels, videos, fotos, memes, libros, noticias) | Un contenedor por API en el dashboard. Cada tarjeta se dibuja según su `mediaType`: `<video>` para los videos de Pixabay, `<audio>` para la música, `<iframe>` para videos de YouTube o Vimeo que vengan en archivos de otros grupos, imagen o texto. |
-| Favoritos en BD con download y upload | Tabla `Favorites` (índice único por usuario + fuente + item). Download en JSON v1.0 y CSV. Upload valida, muestra una vista previa y guarda. |
-| Estructura JSON para bajar y subir sin problemas | Se usa tal cual el **formato común v1.0** (Anexo B). Todo upload se valida contra el Anexo A, y el schema está publicado en `/schema/dashboard-export.schema.json`. |
+| Software escalable que lee múltiples fuentes (JSON, XML, HTML) | 12 fuentes fijas (`PAW.API/Sources/Connectors`, patrón Strategy) + lectores de Keilyn (`PAW.Architecture/Readers`, Template Method) + fuentes RSS que agrega el Admin. BBC Mundo y las fuentes del Admin son RSS/XML. |
+| 1. Seguridad (Login / Password) | ASP.NET Identity (`AccountController`): registro, login, logout y bloqueo tras varios intentos fallidos. |
+| 2. Landing Page | `Views/Home/Index.cshtml`: es la raíz del sitio (`/`) para todos los visitantes. |
+| Guardar el item en la base de datos | Favoritos por usuario en la tabla `Favorites` (SQL Server). |
+| Solo usuarios autorizados pueden guardar | Roles **Admin / Editor / Lector**. Las cuentas nuevas entran como Lector (solo lectura). Guardar, quitar e importar exigen la política `PuedeModificar` (Admin o Editor), validada en el servidor. |
+| Descargar el item en JSON que otra app pueda cargar | Download en el formato común v1.0 (favoritos, "lo que veo" y el mix del Modo Mood). |
+| Subir un JSON y cargarlo en la base | `Favorites/Import`: valida contra el Anexo A, muestra vista previa y guarda. Cualquier usuario con sesión puede revisar un archivo; guardarlo requiere Admin o Editor. |
+| Si no hay items guardados, mostrar items de las fuentes | El dashboard siempre muestra el contenido de las fuentes; los favoritos son una sección aparte. |
+| Sección arriba para agregar fuentes (solo Admin) | Panel **"➕ Agregar fuente"** arriba del dashboard, visible solo para Admin. Se lee el feed antes de guardarlo en la tabla `Sources`. |
+| 3. Página de configuración | **⚙ Configuración** (solo Admin), con dos pestañas: |
+| 3.1 Asignar roles | Pestaña *Usuarios y roles* (`UsersController`). |
+| 3.2 Guardar SECRETS | Pestaña *Secrets* (`SettingsController`): tabla `Settings`, valores cifrados con Data Protection y mostrados enmascarados (`••••1234`). La API los usa de inmediato. |
 | Elemento sorpresa | **Modo Mood** (sección 5). |
-| Innovación / funcionalidad especial del grupo | Filtros avanzados por texto, categoría, tipo de medio, fuente y rango de fechas, con orden. En el dashboard se aplican en el navegador; en favoritos se aplican en SQL. Hay vista "por fuente" o "todo junto". |
+| Tablas `Sources` y `SourceItems` | `Sources` con las columnas del enunciado (+ `Category` y `CreatedAt`). `SourceItems` lo cumple `Favorites`: guarda el item completo en JSON (`DataJson`), la fuente y la fecha, y además el usuario dueño, que el esquema base no tenía. El intercambio entre grupos va por el formato JSON v1.0, no por el nombre de las tablas. |
+| Tabla `Secrets/Settings` ("to be defined") | `Settings (Id, Key, Value cifrado, Description, IsSecret, UpdatedAt, UpdatedBy)`. |
+
+---
+
+## 4.1 Roles, configuración y fuentes del Admin
+
+| Rol | Qué puede hacer |
+|---|---|
+| Sin sesión | Ver la landing y el dashboard, descargar "lo que veo" y el mix |
+| **Lector** (al registrarse) | Lo anterior + ver/descargar sus favoritos y revisar archivos JSON |
+| **Editor** | Guardar y quitar favoritos, guardar el mix, importar JSON a la base |
+| **Admin** | Todo lo anterior + Configuración (roles y secrets) + agregar/quitar fuentes |
+
+- **Roles:** `PAW.Web/Infrastructure/AppRoles.cs` (roles y política) e `IdentitySeeder.cs` (crea roles y admin; pasa a Lector cualquier cuenta sin rol). Si el Admin cambia el rol de alguien, esa sesión se revalida en máximo 1 minuto.
+- **Secrets:** `PAW.API/Infrastructure/DatabaseSettingsConfiguration.cs` agrega la tabla `Settings` como fuente de configuración, después de User Secrets. Un valor guardado en Configuración tiene prioridad; si se borra, se vuelve a usar el de User Secrets. Los conectores no cambiaron: siguen leyendo `ApiKeys:Giphy`. Solo se aceptan llaves bajo `ApiKeys:`, así la base nunca puede pisar la cadena de conexión ni la llave interna. Las llaves de cifrado quedan en `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys` (fuera del repo); si se pierden, basta con volver a guardar el secret.
+- **Fuentes del Admin:** `PAW.API/Sources/DynamicRssSource.cs` reutiliza el `RssNewsReader` de Keilyn sin modificarlo, solo con otra URL. `DynamicSourceRegistry` las mantiene en memoria y `ContentService` las suma a las 12 fijas, así aparecen en el dashboard, el Modo Mood, los filtros y los favoritos. Aceptan RSS 2.0 (`<item>`).
+- **Tablas nuevas sin migración nueva:** `Sources` y `Settings` se crean con SQL idempotente en `DashboardDatabaseInitializer` y están marcadas con `ExcludeFromMigrations()`. La migración `InicialDashboard` que ya tiene cada integrante sigue sirviendo igual.
 
 ---
 
 ## 5. Modo Mood (elemento sorpresa)
 
-El usuario elige cómo se siente (😄 Feliz, 😮‍💨 Estresado, 🥱 Aburrido, 🤔 Curioso o 😴 Cansado):
+El usuario elige cómo se siente (😄 Feliz, 😮‍💨 Estresado, 🥱 Aburrido, 🤔 Curioso, 💪 Motivado, 🥹 Nostálgico, 🌿 Tranquilo o 😴 Cansado):
 
 1. Cada mood es un **perfil de búsqueda** (`MoodCatalog`). La misma API se consulta con términos distintos según el ánimo. Por ejemplo, "Estresado" pide olas en Pixabay, lofi en iTunes, `r/aww` en memes paisajes en el museo y la Tierra vista desde el espacio en la NASA.
 2. La API consulta las 12 fuentes **en paralelo**, toma **un item al azar** de cada una y mezcla el orden. Cada "🎲 Otro mix" sale distinto.
@@ -153,7 +189,7 @@ Si una API falla o no tiene resultados para el término del mood, se usa su cont
 | Middleware propio | `InternalApiKeyMiddleware` (protege `/api/favorites/*`) |
 | JsonResult / IActionResult / redirecciones | `DashboardController.Source` y `Mood` devuelven `JsonResult`; `File()`, `LocalRedirect` |
 | Configuración con JSON e IConfiguration | `appsettings.json` (`Api`, `ConnectionStrings`, `ApiKeys`) + User Secrets |
-| Métodos de testeo | Proyecto `PAW.Tests` (xUnit): 28 pruebas, incluidas las de los lectores RSS y Open-Meteo con un `IRestProvider` falso |
+| Métodos de testeo | Proyecto `PAW.Tests` (xUnit): 30 pruebas, incluidas las de los lectores RSS y Open-Meteo con un `IRestProvider` falso |
 | Vistas de lista (buscar y ordenar) | Favoritos: búsqueda, 6 filtros y 6 órdenes en SQL |
 
 ---
@@ -173,13 +209,19 @@ Si una API falla o no tiene resultados para el término del mood, se usa su cont
 | GET | `/api/favorites/{userId}/stats` | Estadísticas (procedimiento almacenado) |
 | GET | `/api/format` · `/api/health` | Valores permitidos del formato y estado de la API |
 | GET | `/Source` · `/Source/{id}` | Lectores de Keilyn: lista y una fuente en formato v1.0 |
+| GET / POST | `/api/admin/sources` | Fuentes RSS del Admin (tabla `Sources`). El POST lee el feed antes de guardarlo. **Requiere `X-Api-Key`.** |
+| DELETE | `/api/admin/sources/{id}` | Quitar una fuente del Admin |
+| GET | `/api/admin/settings` | Secrets enmascarados y su origen (base, User Secrets o sin configurar) |
+| PUT / DELETE | `/api/admin/settings/{name}` | Guardar (cifrado) o borrar `ApiKeys:{name}` |
 
 ---
 
 ## 9. Guion sugerido para la demo (5 minutos)
 
+0. Abrir `https://localhost:7076`: **landing page**. Crear una cuenta nueva y mostrar que es **Lector** (al darle ♡ dice "solo lectura"). Entrar como `admin@mediahub.local`, ir a **⚙ Configuración → Usuarios y roles** y darle Editor. Mostrar la pestaña **Secrets** (valores enmascarados). En el dashboard, abrir **➕ Agregar fuente** y agregar un feed RSS: aparece como una fuente más.
+
 1. Abrir el dashboard: las 12 APIs cargan en paralelo. Reproducir un video de Pixabay y una canción de iTunes.
-2. Filtrar: tipo "Video" o categoría "noticias" con un rango de fechas, y cambiar a "Todo junto".
+3. Con la cuenta que ya es **Editor** (o con el admin), guardar 3 o 4 favoritos con el ♡ y abrir **Favoritos**: se ven las estadísticas del procedimiento almacenado y los filtros en SQL.
 3. Crear una cuenta, guardar 3 o 4 favoritos con el ♡ y abrir **Favoritos**: se ven las estadísticas del procedimiento almacenado y los filtros en SQL.
 4. **Modo Mood:** elegir "Estresado", pedir "Otro mix", luego "Guardar mix" y "Descargar mix".
 5. Descargar los favoritos en JSON, abrir el archivo y mostrar `version`, `sources`, `items` y `data` como objeto.

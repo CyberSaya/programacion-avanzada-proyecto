@@ -1,6 +1,6 @@
 [
   {
-    "Name": "PAW Media Hub (API + Web)",
+    "Name": "Media Hub (API + Web)",
     "Projects": [
       { "Path": "PAW.API\\PAW.API.csproj", "Action": "Start", "DebugTarget": "https" },
       { "Path": "PAW.Web\\PAW.Web.csproj", "Action": "Start", "DebugTarget": "https" }

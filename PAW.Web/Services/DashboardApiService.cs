@@ -26,6 +26,14 @@ public interface IDashboardApiService
     Task<string> ExportFavoritesAsync(string userId, FavoriteFilter filter);
     Task<string> ExportFavoritesCsvAsync(string userId, FavoriteFilter filter);
     Task<ImportResult> ImportAsync(string userId, string json, string? origin = null, string? mood = null);
+
+    // Administración (solo la usa el rol Admin)
+    Task<List<CustomSourceDTO>> GetCustomSourcesAsync();
+    Task<CustomSourceDTO> AddCustomSourceAsync(CustomSourceRequest request);
+    Task DeleteCustomSourceAsync(int id);
+    Task<List<SettingDTO>> GetSettingsAsync();
+    Task SaveSettingAsync(string name, SettingRequest request);
+    Task DeleteSettingAsync(string name);
 }
 
 /// <summary>
@@ -89,4 +97,24 @@ public class DashboardApiService : ServiceBase, IDashboardApiService
     public async Task<ImportResult> ImportAsync(string userId, string json, string? origin = null, string? mood = null) =>
         Read<ImportResult>(await _rest.PostAsync(
             Favorites(userId) + $"/import?origin={Q(origin)}&mood={Q(mood)}", json));
+
+    // ---------- Administración: fuentes (tabla Sources) y secrets (tabla Settings) ----------
+
+    public async Task<List<CustomSourceDTO>> GetCustomSourcesAsync() =>
+        Read<List<CustomSourceDTO>>(await _rest.GetAsync(SetPathUrl("api/admin/sources"), null));
+
+    public async Task<CustomSourceDTO> AddCustomSourceAsync(CustomSourceRequest request) =>
+        Read<CustomSourceDTO>(await _rest.PostAsync(SetPathUrl("api/admin/sources"), Write(request)));
+
+    public Task DeleteCustomSourceAsync(int id) =>
+        _rest.DeleteAsync(SetPathUrl("api/admin/sources/"), id.ToString());
+
+    public async Task<List<SettingDTO>> GetSettingsAsync() =>
+        Read<List<SettingDTO>>(await _rest.GetAsync(SetPathUrl("api/admin/settings"), null));
+
+    public Task SaveSettingAsync(string name, SettingRequest request) =>
+        _rest.PutAsync(SetPathUrl("api/admin/settings/"), Q(name), Write(request));
+
+    public Task DeleteSettingAsync(string name) =>
+        _rest.DeleteAsync(SetPathUrl("api/admin/settings/"), Q(name));
 }

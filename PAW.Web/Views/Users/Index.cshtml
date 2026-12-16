@@ -1,0 +1,65 @@
+@using PAW.Web.Infrastructure
+@model List<UserRoleRow>
+@{
+    ViewData["Title"] = "Configuración · Usuarios y roles";
+}
+
+<partial name="_ConfigTabs" model="@("users")" />
+
+<p class="text-muted">Las cuentas nuevas entran como <strong>Lector</strong> (solo lectura). Aquí el administrador decide quién puede modificar datos.</p>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2 small">
+        @foreach (var role in AppRoles.All)
+        {
+            <div><span class="badge text-bg-@(role == AppRoles.Admin ? "danger" : role == AppRoles.Editor ? "primary" : "secondary")">@role</span> @AppRoles.Describe(role)</div>
+        }
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Correo</th>
+                    <th>Rol actual</th>
+                    <th>Estado</th>
+                    <th style="width: 280px">Cambiar rol</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model)
+                {
+                    <tr>
+                        <td>
+                            @row.Email
+                            @if (row.IsCurrentUser) { <span class="text-muted small">(tú)</span> }
+                        </td>
+                        <td><span class="badge text-bg-@(row.Role == AppRoles.Admin ? "danger" : row.Role == AppRoles.Editor ? "primary" : "secondary")">@row.Role</span></td>
+                        <td>@(row.IsLockedOut ? "🔒 Bloqueado temporalmente" : "Activo")</td>
+                        <td>
+                            @if (row.IsCurrentUser)
+                            {
+                                <span class="text-muted small">No puedes cambiar tu propio rol</span>
+                            }
+                            else
+                            {
+                                <form asp-action="ChangeRole" method="post" class="d-flex gap-2">
+                                    <input type="hidden" name="id" value="@row.Id" />
+                                    <select name="role" class="form-select form-select-sm" aria-label="Rol para @row.Email">
+                                        @foreach (var role in AppRoles.All)
+                                        {
+                                            <option value="@role" selected="@(role == row.Role)">@role</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

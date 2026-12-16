@@ -9,6 +9,10 @@ public class DashboardViewModel
     public List<SourceInfo> Sources { get; set; } = new();
     public IReadOnlyList<MoodInfo> Moods { get; set; } = MoodCatalog.All;
     public string? ApiError { get; set; }
+
+    /// <summary>Fuentes RSS agregadas por el Admin (solo se cargan si el usuario es Admin).</summary>
+    public List<CustomSourceDTO> CustomSources { get; set; } = new();
+    public string? CustomSourcesError { get; set; }
 }
 
 public class FavoritesViewModel

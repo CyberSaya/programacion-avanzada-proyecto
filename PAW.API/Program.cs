@@ -13,6 +13,14 @@ using PAW.Models.Exchange;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ---------- Secrets de la tabla Settings (página Configuración del Web) ----------
+// Se agrega de último: una API key guardada por el Admin tiene prioridad sobre User Secrets;
+// si no hay valor en la base, se sigue usando el de User Secrets / appsettings.
+var settingsSource = new DatabaseSettingsSource(
+    builder.Configuration.GetConnectionString("DashboardDb") ?? DashboardDbContextFactory.DefaultConnection);
+((IConfigurationBuilder)builder.Configuration).Add(settingsSource);
+builder.Services.AddSingleton(settingsSource);
+
 // ---------- JSON: fechas siempre en UTC con Z y tildes sin escapar (formato común v1.0) ----------
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -44,6 +52,8 @@ builder.Services.AddDbContext<DashboardDbContext>(options =>
                          ?? DashboardDbContextFactory.DefaultConnection));
 builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
 builder.Services.AddScoped<IExchangeService, ExchangeService>();
+builder.Services.AddScoped<ISettingsService, SettingsService>();
+builder.Services.AddScoped<ICustomSourceService, CustomSourceService>();
 
 // ---------- Las 10 APIs ----------
 // Un HttpClient con nombre (IHttpClientFactory) evita agotar sockets y centraliza timeout y User-Agent.
@@ -95,6 +105,9 @@ builder.Services.AddSingleton<IContentSource>(sp => new ReaderContentSource(
         Description = "Noticias en español desde RSS (XML, no JSON).", SearchHint = "Filtra titulares: economía, Costa Rica"
     }));
 
+// Fuentes RSS que agrega el Admin (tabla Sources). Se suman a las 12 fijas.
+builder.Services.AddSingleton<IDynamicSourceRegistry, DynamicSourceRegistry>();
+
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IContentService, ContentService>();
 
@@ -109,6 +122,10 @@ using (var scope = app.Services.CreateScope())
         var db = scope.ServiceProvider.GetRequiredService<DashboardDbContext>();
         await DashboardDatabaseInitializer.InitializeAsync(db);
         logger.LogInformation("Base PawDashboardDB lista.");
+
+        // Ya existen las tablas Settings y Sources: se cargan los secrets y las fuentes del Admin.
+        settingsSource.Reload();
+        await app.Services.GetRequiredService<IDynamicSourceRegistry>().ReloadAsync();
     }
     catch (Exception ex)
     {
@@ -126,7 +143,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseMiddleware<InternalApiKeyMiddleware>(); // protege /api/favorites/* (datos de usuarios)
+app.UseMiddleware<InternalApiKeyMiddleware>(); // protege /api/favorites/* y /api/admin/*
 app.UseAuthorization();
 app.MapControllers();
 

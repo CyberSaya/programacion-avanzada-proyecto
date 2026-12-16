@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using PAW.Web.Infrastructure;
 using PAW.Web.Models;
 
 namespace PAW.Web.Controllers;
@@ -51,7 +52,11 @@ public class AccountController(
             var result = await userManager.CreateAsync(user, model.Password);
             if (result.Succeeded)
             {
+                // Toda cuenta nueva entra como Lector: puede ver, pero no modificar.
+                // Un Admin le asigna Editor desde "Usuarios" si corresponde.
+                await userManager.AddToRoleAsync(user, AppRoles.Lector);
                 await signInManager.SignInAsync(user, isPersistent: false);
+                TempData["Message"] = "Cuenta creada. Por ahora es de solo lectura: un administrador debe darte el rol Editor para guardar o importar.";
                 return RedirectToLocal(model.ReturnUrl);
             }
 
@@ -73,6 +78,9 @@ public class AccountController(
         await signInManager.SignOutAsync();
         return RedirectToAction("Index", "Dashboard");
     }
+
+    [HttpGet]
+    public IActionResult AccessDenied() => View();
 
     private IActionResult RedirectToLocal(string? returnUrl) =>
         Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction("Index", "Dashboard");

@@ -18,7 +18,7 @@ public interface IExchangeService
 /// <summary>Upload (import) y download (export) de favoritos en el formato común v1.0.</summary>
 public class ExchangeService(IFavoriteRepository repository, IConfiguration configuration) : IExchangeService
 {
-    private string ExportedBy => configuration["Dashboard:ExportedBy"] ?? "PAW Media Hub";
+    private string ExportedBy => configuration["Dashboard:ExportedBy"] ?? "Media Hub";
 
     /// <summary>
     /// Sigue los pasos de la sección 8 del documento: valida versión y schema, recorre

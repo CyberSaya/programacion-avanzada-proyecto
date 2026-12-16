@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PAW.DataAccess.Dashboard;
 using PAW.Models.Exchange;
+using PAW.Web.Infrastructure;
 using PAW.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -52,10 +53,20 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
     .AddEntityFrameworkStores<DashboardDbContext>()
     .AddDefaultTokenProviders();
 
+// ---------- Roles: registrarse NO da permiso para modificar ----------
+// Solo Admin y Editor pueden guardar, quitar o importar. Las cuentas nuevas son Lector (solo lectura).
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AppRoles.CanModifyPolicy, policy => policy.RequireRole(AppRoles.Admin, AppRoles.Editor));
+});
+
+// Si el admin cambia el rol de alguien, la sesión de esa persona se revalida en máximo 1 minuto.
+builder.Services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(1));
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
-    options.AccessDeniedPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
     options.ExpireTimeSpan = TimeSpan.FromDays(7);
     options.SlidingExpiration = true;
 
@@ -70,9 +81,43 @@ builder.Services.ConfigureApplicationCookie(options =>
         context.Response.Redirect(context.RedirectUri);
         return Task.CompletedTask;
     };
+
+    // Igual para "sin permiso": el fetch recibe 403 y el dashboard muestra el mensaje.
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Headers.XRequestedWith == "fetch")
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+        context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 var app = builder.Build();
+
+// Crea los roles, el admin inicial y pasa a Lector las cuentas sin rol.
+// API y Web arrancan al mismo tiempo y es PAW.API la que crea/migra PawDashboardDB, así que
+// aquí se reintenta unos segundos hasta que la base esté lista.
+for (var attempt = 1; attempt <= 10; attempt++)
+{
+    try
+    {
+        await IdentitySeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
+        app.Logger.LogInformation("Roles listos (Admin, Editor, Lector).");
+        break;
+    }
+    catch (Exception ex) when (attempt < 10)
+    {
+        app.Logger.LogWarning("La base todavía no está lista (intento {Attempt}/10): {Message}", attempt, ex.Message);
+        await Task.Delay(TimeSpan.FromSeconds(3));
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogError(ex, "No se pudieron crear los roles. ¿Está corriendo SQL Server y PAW.API creó PawDashboardDB?");
+    }
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -90,6 +135,6 @@ app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Dashboard}/{action=Index}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}"); // la raíz muestra la landing page
 
 app.Run();

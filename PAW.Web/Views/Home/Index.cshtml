@@ -1,10 +1,78 @@
-﻿@model HomeViewModel
+﻿@inject SignInManager<IdentityUser> SignInManager
 @{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Inicio";
+    var isSignedIn = SignInManager.IsSignedIn(User);
+    var team = new[] { "Nicole Gutierrez", "Keilyn Zamora", "Juan Diego Oporta", "Kevin Calvo" };
+    var features = new[]
+    {
+        ("📡", "12 fuentes en un solo lugar", "GIFs, memes, fotos de la NASA, libros, noticias, videos, arte, chistes, música y clima. Incluye una fuente RSS/XML."),
+        ("🔎", "Filtros avanzados", "Por texto, categoría, tipo de medio, fuente y rango de fechas, en vista por fuente o todo junto."),
+        ("⭐", "Favoritos en SQL Server", "Cada usuario guarda lo que le interesa y lo vuelve a encontrar con búsqueda y estadísticas."),
+        ("🔄", "Intercambio JSON v1.0", "Descarga tus items y súbelos en la app de cualquier otro grupo, o importa los de ellos aquí."),
+        ("😄", "Modo Mood", "Elige cómo te sientes y arma un mix sorpresa con una pieza de cada API, buscada según tu ánimo."),
+        ("🔐", "Roles y configuración", "Las cuentas nuevas son de solo lectura. El Admin asigna roles, guarda secrets y agrega fuentes.")
+    };
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="landing-hero">
+    <div class="landing-hero-text">
+        <span class="landing-kicker">Grupo 7 · SC-701 Programación Avanzada en Web</span>
+        <h1 class="landing-title">Media Hub</h1>
+        <p class="landing-lead">
+            Todo el contenido de tus APIs favoritas en un solo dashboard: noticias, videos, música, arte y más.
+            Filtra, guarda lo que te gusta y compártelo con otros grupos en un formato JSON común.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary btn-lg" asp-controller="Dashboard" asp-action="Index">Entrar al dashboard →</a>
+            @if (!isSignedIn)
+            {
+                <a class="btn btn-outline-primary btn-lg" asp-controller="Account" asp-action="Login">Iniciar sesión</a>
+                <a class="btn btn-link btn-lg" asp-controller="Account" asp-action="Register">Crear cuenta</a>
+            }
+            else
+            {
+                <a class="btn btn-outline-primary btn-lg" asp-controller="Favorites" asp-action="Index">Mis favoritos</a>
+            }
+        </div>
+    </div>
+    <div class="landing-hero-art" aria-hidden="true">
+        <span>🎞️</span><span>📰</span><span>🎵</span>
+        <span>🚀</span><span>🖼️</span><span>📚</span>
+        <span>😂</span><span>🎬</span><span>🌦️</span>
+    </div>
+</section>
 
-</div>
+<section class="landing-section">
+    <h2 class="landing-h2">¿Qué puedes hacer?</h2>
+    <div class="landing-grid">
+        @foreach (var (icon, title, text) in features)
+        {
+            <article class="landing-card">
+                <div class="landing-card-icon">@icon</div>
+                <h3>@title</h3>
+                <p>@text</p>
+            </article>
+        }
+    </div>
+</section>
+
+<section class="landing-section">
+    <h2 class="landing-h2">¿Cómo funciona?</h2>
+    <ol class="landing-steps">
+        <li><strong>Explora</strong> el dashboard sin necesidad de cuenta.</li>
+        <li><strong>Crea una cuenta</strong>: entras como Lector y puedes ver y descargar.</li>
+        <li><strong>Pide el rol Editor</strong> al administrador para guardar favoritos e importar archivos.</li>
+        <li><strong>Comparte</strong>: descarga el JSON v1.0 y cárgalo en la app de otro grupo.</li>
+    </ol>
+</section>
+
+<section class="landing-section landing-team">
+    <h2 class="landing-h2">Equipo · Grupo 7</h2>
+    <div class="d-flex flex-wrap gap-2">
+        @foreach (var member in team)
+        {
+            <span class="landing-member">👤 @member</span>
+        }
+    </div>
+    <p class="text-muted small mt-3 mb-0">Universidad Fidélitas · Programación Avanzada en Web (SC-701)</p>
+</section>

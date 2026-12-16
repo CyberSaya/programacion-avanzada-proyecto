@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace PAW.API.Infrastructure;
 
 /// <summary>
-/// Protege los datos de usuario (/api/favorites/*): solo PAW.Web, que conoce la llave interna,
+/// Protege los datos de usuario (/api/favorites/*) y la administración (/api/admin/*): solo PAW.Web, que conoce la llave interna,
 /// puede leer o modificar favoritos. Sin esto, cualquiera que llegue a la API podría leer o
 /// borrar los favoritos de otro usuario con solo cambiar el userId de la ruta.
 /// El contenido público de las APIs (/api/content, /api/mood, /api/sources) queda abierto
@@ -14,11 +14,12 @@ namespace PAW.API.Infrastructure;
 public class InternalApiKeyMiddleware(RequestDelegate next, IConfiguration configuration, ILogger<InternalApiKeyMiddleware> logger)
 {
     public const string HeaderName = "X-Api-Key";
-    private static readonly PathString ProtectedPath = new("/api/favorites");
+    // Datos de usuarios y administración (fuentes y secrets).
+    private static readonly PathString[] ProtectedPaths = { new("/api/favorites"), new("/api/admin") };
 
     public async Task InvokeAsync(HttpContext context)
     {
-        if (!context.Request.Path.StartsWithSegments(ProtectedPath))
+        if (!ProtectedPaths.Any(path => context.Request.Path.StartsWithSegments(path)))
         {
             await next(context);
             return;

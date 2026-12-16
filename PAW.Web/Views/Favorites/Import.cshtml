@@ -22,7 +22,10 @@
             <input id="file" name="file" type="file" accept=".json,application/json" class="form-control mb-3" required />
             <div class="d-flex flex-wrap gap-2">
                 <button type="submit" name="mode" value="preview" class="btn btn-primary">Validar y ver</button>
-                <button type="submit" name="mode" value="save" class="btn btn-outline-primary">Importar directo a favoritos</button>
+                @if (AppRoles.CanModify(User))
+                {
+                    <button type="submit" name="mode" value="save" class="btn btn-outline-primary">Importar directo a favoritos</button>
+                }
             </div>
             <ul class="small text-muted mt-3 mb-0">
                 <li>Si un item ya existe (mismo id de fuente e item), se reemplaza en vez de duplicarse.</li>
@@ -78,7 +81,14 @@
 
             <form asp-action="Import" method="post" class="mb-3">
                 <input type="hidden" name="token" value="@Model.Token" />
-                <button type="submit" name="mode" value="save" class="btn btn-success">⭐ Guardar todo en mis favoritos</button>
+                @if (AppRoles.CanModify(User))
+                {
+                    <button type="submit" name="mode" value="save" class="btn btn-success">⭐ Guardar todo en mis favoritos</button>
+                }
+                else
+                {
+                    <span class="text-muted small">Tu cuenta es de solo lectura: puedes revisar el archivo, pero un Editor o Admin debe guardarlo.</span>
+                }
             </form>
         }
     </div>

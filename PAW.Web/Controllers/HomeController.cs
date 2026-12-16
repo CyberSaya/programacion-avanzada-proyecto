@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using PAW.Web.Models;
@@ -15,10 +15,10 @@ namespace PAW.Web.Controllers
             _logger = logger;
         }
 
-        // La página principal ahora es el dashboard.
+        /// <summary>Landing page: lo primero que ve cualquier visitante (con o sin sesión).</summary>
         public IActionResult Index()
         {
-            return RedirectToAction("Index", "Dashboard");
+            return View();
         }
 
         public IActionResult Privacy()
